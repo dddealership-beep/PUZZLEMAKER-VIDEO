@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <title>GUji Puzzle Studio — AI პაზლებისა და MP4 ვიდეოების გენერატორი</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Georgian:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Georgian"', '"Inter"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Georgian', 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.05); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+    .rec-dot {
+      animation: pulse-ring 1.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-100 selection:bg-indigo-500 selection:text-white">
+
+<!-- Top Navigation Bar -->
+<header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 font-black text-xl text-white">
+        ∑
+      </div>
+      <div>
+        <h1 class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-white via-indigo-200 to-purple-200 bg-clip-text text-transparent">
+          GUji Puzzle Studio
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-400">
+          ავტომატური მათემატიკური პაზლები • 9:16 & 16:9 ვიდეო ექსპორტი
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button id="btn-download-html" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition flex items-center gap-1.5" title="შეინახეთ ეს საიტი index.html ფაილად">
+        <span>⬇ index.html</span>
+      </button>
+      <button id="btn-lang-toggle" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+        🇬🇪 ქარ / EN
+      </button>
+      <div id="status-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span data-i18n="readyStatus">მზადაა ჩასაწერად</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Main Studio Workspace -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+  <!-- LEFT PANEL: Studio Controls -->
+  <section class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <h2 class="font-bold text-base sm:text-lg flex items-center gap-2 text-white">
+        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span data-i18n="studioSettings">ვიდეოსა და პაზლის პარამეტრები</span>
+      </h2>
+      <button id="btn-new-preview" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span data-i18n="nextPuzzleBtn">ახალი პაზლი</span>
+      </button>
+    </div>
+
+    <!-- 1. Aspect Ratio & YouTube Format Selector -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="aspectRatioLabel">
+          1. ვიდეოს ფორმატი (YouTube Long vs Shorts)
+        </label>
+        <span id="yt-format-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            📱 Shorts ფორმატი (9:16)
+          </span>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" data-ratio="9:16" class="ratio-btn group p-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition flex items-center gap-3">
+          <div class="w-6 h-10 rounded-md border-2 border-indigo-400 bg-indigo-500/20 flex-shrink-0"></div>
+          <div>
+            <div class="font-bold text-sm text-white">9:16 Shorts / Reels</div>
+            <div class="text-[11px] text-indigo-300">ვერტიკალური (1080×1920)</div>
+          </div>
+        </button>
+
+        <button type="button" data-ratio="16:9" class="ratio-btn group p-3 rounded-xl border-2 border-slate-800 bg-slate-800/50 hover:border-slate-700 text-left transition flex items-center gap-3">
+          <div class="w-10 h-6 rounded-md border-2 border-emerald-400 bg-emerald-500/20 flex-shrink-0"></div>
+          <div>
+            <div class="font-bold text-sm text-slate-200">16:9 YouTube Long</div>
+            <div class="text-[11px] text-emerald-400 font-semibold">ლონგ ვიდეო (1920×1080)</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Video Duration (15s to 15m) -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="durationLabel">
+          2. ვიდეოს ხანგრძლივობა (15 წმ – 15 წთ)
+        </label>
+        <span id="duration-display" class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded-lg border border-indigo-500/30">
+            30 წამი (0:30)
+          </span>
+      </div>
+
+      <div class="grid grid-cols-6 gap-1.5">
+        <button type="button" data-sec="15" class="dur-preset py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">15წმ</button>
+        <button type="button" data-sec="30" class="dur-preset py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition">30წმ</button>
+        <button type="button" data-sec="75" class="dur-preset py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="მინიმალური ლონგ ვიდეო (1:15)">1:15</button>
+        <button type="button" data-sec="180" class="dur-preset py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">3წთ</button>
+        <button type="button" data-sec="300" class="dur-preset py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">5წთ</button>
+        <button type="button" data-sec="600" class="dur-preset py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">10წთ</button>
+      </div>
+
+      <div class="pt-1 flex items-center gap-3">
+        <input id="duration-slider" type="range" min="15" max="900" step="15" value="30" class="w-full accent-indigo-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
+      </div>
+      <p id="puzzle-count-estimate" class="text-[11px] text-slate-400">
+        ვიდეოში ავტომატურად გენერირდება <strong class="text-slate-200">2</strong> უნიკალური პაზლი (თითო 15 წამი).
+      </p>
+    </div>
+
+    <!-- 3. Time per Puzzle & Puzzle Category -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="space-y-1.5">
+        <label for="puzzle-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="puzzleTypeLabel">
+          3. პაზლის ტიპი
+        </label>
+        <select id="puzzle-type" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="mixed">🎲 შერეული (ყველა ტიპი)</option>
+          <option value="sequence">🔢 რიცხვითი მიმდევრობა</option>
+          <option value="emoji_algebra">🍎 სიმბოლური განტოლება</option>
+          <option value="triangle">🔺 რიცხვების პირამიდა</option>
+          <option value="quick_math">⚡ სწრაფი გამოთვლა</option>
+          <option value="matrix">🧩 3×3 ლოგიკური მატრიცა</option>
+        </select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="seconds-per-puzzle" class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="timePerPuzzleLabel">
+          4. დრო თითო პაზლზე
+        </label>
+        <select id="seconds-per-puzzle" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="5">5 წამი (3.5წმ ფიქრი + 1.5წმ პასუხი)</option>
+          <option value="8">8 წამი (6წმ ფიქრი + 2წმ პასუხი)</option>
+          <option value="10">10 წამი (7წმ ფიქრი + 3წმ პასუხი)</option>
+          <option value="15" selected>15 წამი (11წმ ფიქრი + 4წმ პასუხი)</option>
+          <option value="20">20 წამი (14წმ ფიქრი + 6წმ პასუხი)</option>
+          <option value="30">30 წამი (22წმ ფიქრი + 8წმ პასუხი)</option>
+          <option value="45">45 წამი (33წმ ფიქრი + 12წმ პასუხი)</option>
+          <option value="60">60 წამი / 1 წთ (45წმ ფიქრი + 15წმ პასუხი)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 4. Difficulty & Visual Theme -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="space-y-1.5">
+        <label for="difficulty" class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="difficultyLabel">
+          5. სირთულის დონე
+        </label>
+        <select id="difficulty" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="easy">🟢 მარტივი (Easy)</option>
+          <option value="medium" selected>🟡 საშუალო (Medium)</option>
+          <option value="hard">🔴 რთული (Hard)</option>
+        </select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="theme-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="themeLabel">
+          6. ვიზუალური თემა
+        </label>
+        <select id="theme-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="neon">🌌 კიბერ ნეონი (Dark Neon)</option>
+          <option value="royal">🔵 სამეფო ლურჯი (Royal Blue)</option>
+          <option value="gold">👑 ოქროსფერი პრემიუმი (Gold)</option>
+          <option value="emerald">🌿 ზურმუხტისფერი (Emerald)</option>
+          <option value="light">☀️ ნათელი სტუდიო (Clean Light)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 5. Channel Watermark & Quality Toggle -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+      <div class="sm:col-span-7 space-y-1.5">
+        <label for="watermark-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="watermarkLabel">
+          7. არხის სახელი / Watermark
+        </label>
+        <input id="watermark-input" type="text" value="@GUjiPuzzle" maxlength="32" placeholder="@GUjiPuzzle" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <div class="sm:col-span-5 space-y-1.5">
+        <label for="quality-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="qualityLabel">
+          8. ხარისხი და FPS
+        </label>
+        <select id="quality-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="720p30">⚡ 720p HD • 30 FPS (სწრაფი)</option>
+          <option value="1080p30" selected>✨ 1080p Full HD • 30 FPS</option>
+          <option value="1080p60">🔥 1080p Full HD • 60 FPS</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Studio Telemetry -->
+    <div class="grid grid-cols-3 gap-2 bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5 text-center">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">პაზლების ბაზა</div>
+        <div id="stat-pool-size" class="text-xs sm:text-sm font-extrabold text-indigo-400">1,250+ უნიკალური</div>
+      </div>
+      <div class="border-x border-slate-800">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">ენკოდერი</div>
+        <div id="stat-bitrate" class="text-xs sm:text-sm font-extrabold text-emerald-400">6.0 Mbps • MP4</div>
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">სავარაუდო ზომა</div>
+        <div id="stat-est-size" class="text-xs sm:text-sm font-extrabold text-amber-400">~22.5 MB</div>
+      </div>
+    </div>
+
+    <!-- Primary Recording Controls -->
+    <div class="pt-2 space-y-3">
+      <button id="btn-start-record" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:via-purple-500 hover:to-pink-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/30 transition transform active:scale-[0.99] flex items-center justify-center gap-2.5">
+        <span class="w-3 h-3 rounded-full bg-white shadow"></span>
+        <span id="record-btn-text">ვიდეოს გენერაცია და ჩამოწერა (00:30)</span>
+      </button>
+
+      <!-- Active Recording Progress Box -->
+      <div id="recording-panel" class="hidden bg-rose-950/40 border border-rose-500/40 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-rose-400 font-bold text-xs sm:text-sm">
+            <span class="w-3 h-3 rounded-full bg-rose-500 rec-dot"></span>
+            <span data-i18n="recordingInProgress">მიმდინარეობს ვიდეოს ჩაწერა...</span>
+          </div>
+          <span id="rec-timer-text" class="font-mono text-xs sm:text-sm font-bold text-white">00:00 / 00:30</span>
+        </div>
+
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+          <div id="rec-progress-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2 sm:gap-3 text-[11px] text-slate-300 flex-wrap">
+            <span id="rec-puzzle-status" class="font-semibold text-indigo-300">პაზლი #1 / 2</span>
+            <span class="text-slate-600">•</span>
+            <span id="rec-remaining-status" class="font-mono text-amber-300">დარჩა: 00:30</span>
+            <span class="text-slate-600">•</span>
+            <span id="rec-size-status" class="font-mono text-emerald-400">0.0 MB</span>
+          </div>
+          <button id="btn-stop-record" type="button" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow flex-shrink-0">
+            ⏹ შეჩერება და შენახვა
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast / Notification Banner -->
+    <div id="toast-box" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
+  </section>
+
+  <!-- RIGHT PANEL: Live High-Res Canvas Stage & Exports -->
+  <section class="lg:col-span-7 space-y-5">
+    <!-- Canvas Stage Container -->
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col items-center">
+      <div class="w-full flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="livePreviewTitle">
+              პირდაპირი სტუდიის ეკრანი
+            </span>
+          <span id="resolution-badge" class="text-[11px] font-mono bg-slate-800 text-indigo-300 px-2 py-0.5 rounded-md border border-slate-700">
+              1080 × 1920 px
+            </span>
+        </div>
+        <button id="btn-reveal-now" type="button" class="text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2.5 py-1 rounded-lg transition">
+          💡 პასუხის ჩვენება
+        </button>
+      </div>
+
+      <!-- Responsive Aspect Wrapper -->
+      <div id="canvas-wrapper" class="w-full flex items-center justify-center bg-[#05080f] rounded-2xl border border-slate-800/90 p-3 sm:p-4 overflow-hidden min-h-[380px] sm:min-h-[480px]">
+        <canvas id="puzzle-canvas" width="1080" height="1920" class="rounded-xl shadow-2xl max-h-[62vh] w-auto h-auto object-contain border border-white/10"></canvas>
+      </div>
+
+      <div class="w-full mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>💡 ჩაწერისას არ ჩაკეცოთ ბრაუზერის ეს ფანჯარა, რათა კადრების სიხშირე იყოს სტაბილური.</span>
+        <span id="codec-info" class="font-mono text-slate-500">30 FPS • H.264 MP4</span>
+      </div>
+    </div>
+
+    <!-- Generated Videos Download List -->
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base text-white flex items-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span data-i18n="downloadsTitle">მზა ვიდეოები ჩამოსატვირთად</span>
+        </h3>
+        <span id="exports-count" class="text-xs text-slate-400">0 ვიდეო</span>
+      </div>
+
+      <div id="exports-list" class="space-y-2.5">
+        <div id="empty-exports-msg" class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-800 text-slate-500 text-xs">
+          აქ გამოჩნდება თქვენ მიერ დაგენერირებული ვიდეოები. აირჩიეთ ხანგრძლივობა (15წმ - 15წთ) და დააჭირეთ „ვიდეოს გენერაცია და ჩამოწერა“-ს.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // --- 1. Internationalization ---
+  const I18N = {
+    ka: {
+      readyStatus: 'მზადაა ჩასაწერად',
+      studioSettings: 'ვიდეოსა და პაზლის პარამეტრები',
+      nextPuzzleBtn: 'ახალი პაზლი',
+      aspectRatioLabel: '1. ვიდეოს ფორმატი (YouTube Long vs Shorts)',
+      durationLabel: '2. ვიდეოს ხანგრძლივობა (15 წმ – 15 წთ)',
+      puzzleTypeLabel: '3. პაზლის ტიპი',
+      timePerPuzzleLabel: '4. დრო თითო პაზლზე',
+      difficultyLabel: '5. სირთულის დონე',
+      themeLabel: '6. ვიზუალური თემა',
+      watermarkLabel: '7. არხის სახელი / Watermark',
+      qualityLabel: '8. ხარისხი და FPS',
+      recordingInProgress: 'მიმდინარეობს ვიდეოს ჩაწერა...',
+      livePreviewTitle: 'პირდაპირი სტუდიის ეკრანი',
+      downloadsTitle: 'მზა ვიდეოები ჩამოსატვირთად',
+      canvasThink: 'იფიქრე! 🧠',
+      canvasAnswer: 'სწორი პასუხი! ✨',
+      seqSubtitle: 'იპოვეთ გამოტოვებული რიცხვი მიმდევრობაში',
+      algSubtitle: 'ამოხსენით განტოლება და იპოვეთ ?',
+      triSubtitle: 'იპოვეთ კანონზომიერება და შეავსეთ ?',
+      mathSubtitle: 'გამოთვალეთ სწორი თანმიმდევრობით',
+      matSubtitle: 'იპოვეთ უჯრაში გამოტოვებული რიცხვი'
+    },
+    en: {
+      readyStatus: 'Ready to Record',
+      studioSettings: 'Video & Puzzle Settings',
+      nextPuzzleBtn: 'New Puzzle',
+      aspectRatioLabel: '1. Video Aspect Ratio',
+      durationLabel: '2. Video Duration (15s – 15m)',
+      puzzleTypeLabel: '3. Puzzle Category',
+      timePerPuzzleLabel: '4. Seconds per Puzzle',
+      difficultyLabel: '5. Difficulty Level',
+      themeLabel: '6. Visual Theme',
+      watermarkLabel: '7. Channel Watermark',
+      qualityLabel: '8. Quality & FPS',
+      recordingInProgress: 'Recording Video...',
+      livePreviewTitle: 'Live Studio Canvas',
+      downloadsTitle: 'Generated Videos Ready to Download',
+      canvasThink: 'THINK FAST! 🧠',
+      canvasAnswer: 'ANSWER REVEALED! ✨',
+      seqSubtitle: 'Find the missing number in the sequence',
+      algSubtitle: 'Solve the equations to find ?',
+      triSubtitle: 'Discover the pattern and find ?',
+      mathSubtitle: 'Calculate using order of operations',
+      matSubtitle: 'Find the missing number in the grid'
+    }
+  };
+
+  // --- 2. Visual Themes ---
+  const THEMES = {
+    neon: {
+      bgStart: '#070b19', bgEnd: '#141133',
+      glow1: 'rgba(99, 102, 241, 0.25)', glow2: 'rgba(236, 72, 153, 0.20)',
+      cardBg: 'rgba(15, 23, 42, 0.82)', cardBorder: 'rgba(129, 140, 248, 0.35)',
+      textPrimary: '#ffffff', textSecondary: '#94a3b8',
+      accent: '#6366f1', accentGlow: '#818cf8',
+      answerBg: '#10b981', answerText: '#ffffff', isLight: false
+    },
+    royal: {
+      bgStart: '#061229', bgEnd: '#0c2756',
+      glow1: 'rgba(56, 189, 248, 0.24)', glow2: 'rgba(59, 130, 246, 0.22)',
+      cardBg: 'rgba(10, 25, 55, 0.84)', cardBorder: 'rgba(56, 189, 248, 0.35)',
+      textPrimary: '#f8fafc', textSecondary: '#cbd5e1',
+      accent: '#0284c7', accentGlow: '#38bdf8',
+      answerBg: '#22c55e', answerText: '#ffffff', isLight: false
+    },
+    gold: {
+      bgStart: '#141008', bgEnd: '#291e0b',
+      glow1: 'rgba(245, 158, 11, 0.24)', glow2: 'rgba(234, 179, 8, 0.18)',
+      cardBg: 'rgba(28, 22, 12, 0.85)', cardBorder: 'rgba(251, 191, 36, 0.38)',
+      textPrimary: '#fffbeb', textSecondary: '#fde68a',
+      accent: '#d97706', accentGlow: '#fbbf24',
+      answerBg: '#16a34a', answerText: '#ffffff', isLight: false
+    },
+    emerald: {
+      bgStart: '#051712', bgEnd: '#0b2e24',
+      glow1: 'rgba(16, 185, 129, 0.24)', glow2: 'rgba(20, 184, 166, 0.20)',
+      cardBg: 'rgba(9, 32, 26, 0.85)', cardBorder: 'rgba(52, 211, 153, 0.35)',
+      textPrimary: '#ecfdf5', textSecondary: '#a7f3d0',
+      accent: '#059669', accentGlow: '#34d399',
+      answerBg: '#f59e0b', answerText: '#0f172a', isLight: false
+    },
+    light: {
+      bgStart: '#f1f5f9', bgEnd: '#e2e8f0',
+      glow1: 'rgba(99, 102, 241, 0.14)', glow2: 'rgba(14, 165, 233, 0.14)',
+      cardBg: 'rgba(255, 255, 255, 0.94)', cardBorder: 'rgba(99, 102, 241, 0.28)',
+      textPrimary: '#0f172a', textSecondary: '#475569',
+      accent: '#4f46e5', accentGlow: '#6366f1',
+      answerBg: '#059669', answerText: '#ffffff', isLight: true
+    }
+  };
+
+  // --- 3. Application State ---
+  const QUALITY_PRESETS = {
+    '720p30': { shortEdge: 720, longEdge: 1280, fps: 30, bitrate: 3_200_000, label: '720p HD' },
+    '1080p30': { shortEdge: 1080, longEdge: 1920, fps: 30, bitrate: 6_000_000, label: '1080p FHD' },
+    '1080p60': { shortEdge: 1080, longEdge: 1920, fps: 60, bitrate: 9_000_000, label: '1080p 60FPS' }
+  };
+
+  const state = {
+    lang: 'ka',
+    ratio: '9:16',
+    qualityKey: '1080p30',
+    totalDurationSec: 30,
+    secondsPerPuzzle: 15,
+    puzzleType: 'mixed',
+    difficulty: 'medium',
+    themeKey: 'neon',
+    watermark: '@GUjiPuzzle',
+
+    puzzlePool: [],
+    seenSignatures: new Set(),
+    currentPuzzle: null,
+    puzzleIndex: 1,
+    puzzleElapsedSec: 0,
+    lastFrameTime: performance.now(),
+    confettiSpawned: false,
+    particles: [],
+
+    isRecording: false,
+    recordStartTime: 0,
+    recordedBytes: 0,
+    mediaRecorder: null,
+    recordedChunks: [],
+    mp4Session: null,
+    exportCounter: 0
+  };
+
+  // --- 4. Procedural Puzzle Generator ---
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function generateSequencePuzzle(difficulty) {
+    const patterns = [];
+    if (difficulty === 'easy') {
+      const start = randInt(2, 45);
+      const step = randInt(3, 19);
+      const seq = [start, start + step, start + step * 2, start + step * 3, start + step * 4];
+      patterns.push({ items: [seq[0], seq[1], seq[2], seq[3], '?'], answer: String(seq[4]), explanation: `+${step} ყოველ ნაბიჯზე` });
+
+      const subStart = randInt(60, 140);
+      const subStep = randInt(4, 14);
+      patterns.push({ items: [subStart, subStart - subStep, subStart - subStep * 2, subStart - subStep * 3, '?'], answer: String(subStart - subStep * 4), explanation: `−${subStep} ყოველ ნაბიჯზე` });
+
+      const mStart = randInt(2, 9);
+      patterns.push({ items: [mStart, mStart * 2, mStart * 4, mStart * 8, '?'], answer: String(mStart * 16), explanation: `×2 ყოველ ნაბიჯზე` });
+    } else if (difficulty === 'medium') {
+      const base = randInt(2, 30);
+      const inc = randInt(2, 9);
+      const seq = [base];
+      for (let i = 1; i < 5; i++) seq.push(seq[i - 1] + inc * i);
+      patterns.push({ items: [seq[0], seq[1], seq[2], seq[3], '?'], answer: String(seq[4]), explanation: `+${inc}, +${inc * 2}, +${inc * 3}, +${inc * 4}` });
+
+      const a = randInt(2, 14), b = randInt(3, 16);
+      patterns.push({ items: [a, b, a + b, a + 2 * b, '?'], answer: String(2 * a + 3 * b), explanation: `წინა ორი რიცხვის ჯამი` });
+
+      const altStart = randInt(10, 35), p1 = randInt(6, 15), p2 = randInt(2, 5);
+      patterns.push({ items: [altStart, altStart + p1, altStart + p1 - p2, altStart + 2 * p1 - p2, '?'], answer: String(altStart + 2 * p1 - 2 * p2), explanation: `+${p1}, −${p2} მონაცვლეობით` });
+    } else {
+      const offset = randInt(1, 25), shift = randInt(1, 5);
+      const sq = [0, 1, 2, 3, 4].map(n => (n + shift) * (n + shift) + offset);
+      patterns.push({ items: [sq[0], sq[1], sq[2], sq[3], '?'], answer: String(sq[4]), explanation: `კვადრატული ზრდა (+${offset})` });
+
+      const s = randInt(2, 11), mul = randInt(2, 3), add = randInt(1, 9);
+      const seq = [s];
+      for (let i = 1; i < 5; i++) seq.push(seq[i - 1] * mul + add);
+      patterns.push({ items: [seq[0], seq[1], seq[2], seq[3], '?'], answer: String(seq[4]), explanation: `×${mul} + ${add}` });
+    }
+
+    const chosen = pickRandom(patterns);
+    return {
+      type: 'sequence',
+      subtitleKey: 'seqSubtitle',
+      items: chosen.items,
+      answer: chosen.answer,
+      explanation: chosen.explanation,
+      sig: `seq:${chosen.items.join(',')}`
+    };
+  }
+
+  function generateEmojiAlgebraPuzzle(difficulty) {
+    const emojiSets = [
+      ['🍎', '🍌', '🍇'], ['🚀', '⭐', '🪐'], ['💎', '👑', '⚡'],
+      ['🍕', '🍔', '🍟'], ['🦊', '🐼', '🦁'], ['⚽', '🏀', '🎾'],
+      ['🚗', '✈️', '🚢'], ['🍓', '🍒', '🍉'], ['🔥', '💧', '🍀']
+    ];
+    const [e1, e2, e3] = pickRandom(emojiSets);
+    const a = difficulty === 'easy' ? randInt(2, 12) : randInt(4, 18);
+    const b = difficulty === 'easy' ? randInt(2, 10) : randInt(3, 14);
+    const c = difficulty === 'easy' ? randInt(1, 9) : randInt(2, 12);
+
+    const eq1 = `${e1} + ${e1} + ${e1} = ${a * 3}`;
+    const eq2 = `${e1} + ${e2} + ${e2} = ${a + b * 2}`;
+    const eq3 = `${e2} + ${e3} = ${b + c}`;
+    const question = difficulty === 'easy' ? `${e1} + ${e2} + ${e3} = ?` : `${e1} + ${e2} × ${e3} = ?`;
+    const ans = difficulty === 'easy' ? (a + b + c) : (a + b * c);
+
+    return {
+      type: 'emoji_algebra',
+      subtitleKey: 'algSubtitle',
+      lines: [eq1, eq2, eq3],
+      questionLine: question,
+      answer: String(ans),
+      explanation: `${e1}=${a}, ${e2}=${b}, ${e3}=${c}`,
+      sig: `alg:${e1}${e2}${e3}:${a},${b},${c}:${difficulty}`
+    };
+  }
+
+  function generateTrianglePuzzle(difficulty) {
+    const triangles = [];
+    for (let i = 0; i < 3; i++) {
+      const left = randInt(2, difficulty === 'easy' ? 14 : 18);
+      const right = randInt(2, difficulty === 'easy' ? 14 : 18);
+      const bottom = randInt(1, difficulty === 'easy' ? 12 : 15);
+      let center, ruleText;
+
+      if (difficulty === 'easy') {
+        center = left + right + bottom;
+        ruleText = `${left} + ${right} + ${bottom} = ${center}`;
+      } else if (difficulty === 'medium') {
+        center = left * right + bottom;
+        ruleText = `(${left} × ${right}) + ${bottom} = ${center}`;
+      } else {
+        center = left * right - bottom;
+        ruleText = `(${left} × ${right}) − ${bottom} = ${center}`;
+      }
+      triangles.push({ top: left, right, bottom, center, ruleText });
+    }
+    return {
+      type: 'triangle',
+      subtitleKey: 'triSubtitle',
+      triangles,
+      answer: String(triangles[2].center),
+      explanation: triangles[2].ruleText,
+      sig: `tri:${triangles[2].top},${triangles[2].right},${triangles[2].bottom}:${difficulty}`
+    };
+  }
+
+  function generateQuickMathPuzzle(difficulty) {
+    let expr, ans, explanation;
+    if (difficulty === 'easy') {
+      const a = randInt(12, 85), b = randInt(14, 78), c = randInt(5, 35);
+      expr = `${a} + ${b} − ${c} = ?`;
+      ans = a + b - c;
+      explanation = `${a + b} − ${c} = ${ans}`;
+    } else if (difficulty === 'medium') {
+      const a = randInt(6, 35), b = randInt(3, 14), c = randInt(4, 15);
+      expr = `${a} + ${b} × ${c} = ?`;
+      ans = a + b * c;
+      explanation = `${a} + (${b} × ${c}) = ${ans}`;
+    } else {
+      const b = randInt(3, 12), a = b * randInt(4, 18), c = randInt(4, 14), d = randInt(5, 39);
+      expr = `${a} ÷ ${b} × ${c} − ${d} = ?`;
+      ans = (a / b) * c - d;
+      explanation = `(${a / b} × ${c}) − ${d} = ${ans}`;
+    }
+    return {
+      type: 'quick_math',
+      subtitleKey: 'mathSubtitle',
+      expression: expr,
+      answer: String(ans),
+      explanation,
+      sig: `math:${expr}`
+    };
+  }
+
+  function generateMatrixPuzzle(difficulty) {
+    const grid = [];
+    let ruleDesc = '';
+    if (difficulty === 'easy') {
+      for (let r = 0; r < 3; r++) {
+        const a = randInt(3, 28), b = randInt(3, 28);
+        grid.push([a, b, a + b]);
+      }
+      ruleDesc = 'სვეტი 1 + სვეტი 2 = სვეტი 3';
+    } else if (difficulty === 'medium') {
+      for (let r = 0; r < 3; r++) {
+        const a = randInt(2, 14), b = randInt(2, 14);
+        grid.push([a, b, a * b]);
+      }
+      ruleDesc = 'სვეტი 1 × სვეტი 2 = სვეტი 3';
+    } else {
+      const k = randInt(2, 12);
+      for (let r = 0; r < 3; r++) {
+        const a = randInt(3, 14), b = randInt(3, 14);
+        grid.push([a, b, a * b + k]);
+      }
+      ruleDesc = `(სვეტი 1 × სვეტი 2) + ${k}`;
+    }
+    const answer = String(grid[2][2]);
+    grid[2][2] = '?';
+    return {
+      type: 'matrix',
+      subtitleKey: 'matSubtitle',
+      grid,
+      answer,
+      explanation: ruleDesc,
+      sig: `mat:${grid.flat().join(',')}`
+    };
+  }
+
+  function generateSinglePuzzleRaw(type, difficulty) {
+    const actualType = type === 'mixed'
+      ? pickRandom(['sequence', 'emoji_algebra', 'triangle', 'quick_math', 'matrix'])
+      : type;
+    switch (actualType) {
+      case 'sequence': return generateSequencePuzzle(difficulty);
+      case 'emoji_algebra': return generateEmojiAlgebraPuzzle(difficulty);
+      case 'triangle': return generateTrianglePuzzle(difficulty);
+      case 'quick_math': return generateQuickMathPuzzle(difficulty);
+      case 'matrix': return generateMatrixPuzzle(difficulty);
+      default: return generateSequencePuzzle(difficulty);
+    }
+  }
+
+  function buildUniquePuzzlePool(targetCount = 1250) {
+    state.puzzlePool = [];
+    state.seenSignatures.clear();
+    let safety = 0;
+    while (state.puzzlePool.length < targetCount && safety < targetCount * 8) {
+      safety++;
+      const p = generateSinglePuzzleRaw(state.puzzleType, state.difficulty);
+      if (!state.seenSignatures.has(p.sig)) {
+        state.seenSignatures.add(p.sig);
+        state.puzzlePool.push(p);
+      }
+    }
+    const poolEl = document.getElementById('stat-pool-size');
+    if (poolEl) poolEl.textContent = `${state.puzzlePool.length.toLocaleString()} უნიკალური`;
+  }
+
+  function generatePuzzle(type, difficulty) {
+    if (state.puzzlePool.length === 0) buildUniquePuzzlePool(1250);
+    return state.puzzlePool.pop() || generateSinglePuzzleRaw(type, difficulty);
+  }
+
+  // --- 5. Canvas Rendering Engine ---
+  const canvas = document.getElementById('puzzle-canvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function fitFontSize(ctx, text, maxWidth, baseSize, weight = '800', family = '"Inter", "Noto Sans Georgian", sans-serif') {
+    let size = baseSize;
+    ctx.font = `${weight} ${size}px ${family}`;
+    while (ctx.measureText(text).width > maxWidth && size > 20) {
+      size -= 2;
+      ctx.font = `${weight} ${size}px ${family}`;
+    }
+    return size;
+  }
+
+  function spawnConfetti(cx, cy, theme) {
+    const colors = [theme.accentGlow, '#10b981', '#f59e0b', '#ec4899', '#38bdf8'];
+    for (let i = 0; i < 60; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 180 + Math.random() * 520;
+      state.particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 180,
+        size: 8 + Math.random() * 10,
+        color: colors[i % colors.length],
+        alpha: 1,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8
+      });
+    }
+  }
+
+  function drawTriangleDiagram(ctx, cx, cy, size, tri, isQuestion, isRevealed, theme) {
+    const topX = cx, topY = cy - size * 0.58;
+    const leftX = cx - size * 0.62, leftY = cy + size * 0.48;
+    const rightX = cx + size * 0.62, rightY = cy + size * 0.48;
+
+    ctx.strokeStyle = theme.accentGlow;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(leftX, leftY);
+    ctx.lineTo(rightX, rightY);
+    ctx.closePath();
+    ctx.stroke();
+
+    const nodeR = size * 0.22;
+    const nodes = [
+      { x: topX, y: topY, val: tri.top },
+      { x: leftX, y: leftY, val: tri.right },
+      { x: rightX, y: rightY, val: tri.bottom }
+    ];
+
+    nodes.forEach(n => {
+      ctx.fillStyle = theme.cardBg;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, nodeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = theme.cardBorder;
+      ctx.stroke();
+
+      ctx.fillStyle = theme.textPrimary;
+      ctx.font = `800 ${Math.round(nodeR * 0.9)}px "Inter", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(n.val), n.x, n.y + 2);
+    });
+
+    const centerR = size * 0.25;
+    const showAns = !isQuestion || isRevealed;
+    ctx.fillStyle = isQuestion ? (isRevealed ? theme.answerBg : theme.accent) : theme.accentGlow;
+    ctx.beginPath();
+    ctx.arc(cx, cy + size * 0.12, centerR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isQuestion && isRevealed ? theme.answerText : '#ffffff';
+    ctx.font = `900 ${Math.round(centerR * 0.95)}px "Inter", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(showAns ? String(tri.center) : '?', cx, cy + size * 0.12 + 2);
+  }
+
+  function renderCanvas(dt) {
+    const preset = QUALITY_PRESETS[state.qualityKey] || QUALITY_PRESETS['1080p30'];
+    const rawW = state.ratio === '9:16' ? preset.shortEdge : preset.longEdge;
+    const rawH = state.ratio === '9:16' ? preset.longEdge : preset.shortEdge;
+    const targetW = rawW % 2 === 0 ? rawW : rawW - 1;
+    const targetH = rawH % 2 === 0 ? rawH : rawH - 1;
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const baseW = state.ratio === '9:16' ? 1080 : 1920;
+    const baseH = state.ratio === '9:16' ? 1920 : 1080;
+    const scaleFactor = targetW / baseW;
+
+    ctx.save();
+    ctx.scale(scaleFactor, scaleFactor);
+
+    const W = baseW;
+    const H = baseH;
+    const isPortrait = state.ratio === '9:16';
+    const theme = THEMES[state.themeKey] || THEMES.neon;
+    const dict = I18N[state.lang];
+    const puzzle = state.currentPuzzle;
+    if (!puzzle) {
+      ctx.restore();
+      return;
+    }
+
+    const thinkDuration = state.secondsPerPuzzle * 0.72;
+    const isRevealed = state.puzzleElapsedSec >= thinkDuration;
+    const remainingThink = Math.max(0, Math.ceil(thinkDuration - state.puzzleElapsedSec));
+
+    if (isRevealed && !state.confettiSpawned) {
+      state.confettiSpawned = true;
+      spawnConfetti(W / 2, H * 0.52, theme);
+    }
+
+    // 1. Background
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, theme.bgStart);
+    grad.addColorStop(1, theme.bgEnd);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(W * 0.2, H * 0.2, 20, W * 0.2, H * 0.2, W * 0.65);
+    g1.addColorStop(0, theme.glow1);
+    g1.addColorStop(1, 'transparent');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.85, H * 0.8, 20, W * 0.85, H * 0.8, W * 0.65);
+    g2.addColorStop(0, theme.glow2);
+    g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    const centerX = W / 2;
+
+    // 2. Top Header Badge
+    const topY = isPortrait ? 130 : 82;
+    const badgeText = (state.watermark && state.watermark.trim()) ? state.watermark.trim() : '@GUjiPuzzle';
+    const badgeW = isPortrait ? 430 : 380;
+    const badgeH = isPortrait ? 66 : 56;
+    roundRect(ctx, centerX - badgeW / 2, topY, badgeW, badgeH, 999);
+    ctx.fillStyle = theme.accent;
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${isPortrait ? 30 : 25}px "Inter", "Noto Sans Georgian", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, centerX, topY + badgeH / 2 + 2);
+
+    // Subtitle
+    const subY = isPortrait ? 245 : 172;
+    ctx.fillStyle = theme.textSecondary;
+    ctx.font = `700 ${isPortrait ? 36 : 30}px "Noto Sans Georgian", "Inter", sans-serif`;
+    ctx.fillText(dict[puzzle.subtitleKey] || '', centerX, subY);
+
+    // 3. Main Puzzle Card
+    const cardMarginX = isPortrait ? 65 : 160;
+    const cardW = W - cardMarginX * 2;
+    const cardTop = isPortrait ? 310 : 225;
+    const cardH = isPortrait ? 860 : 510;
+
+    roundRect(ctx, cardMarginX, cardTop, cardW, cardH, 42);
+    ctx.fillStyle = theme.cardBg;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = theme.cardBorder;
+    ctx.stroke();
+
+    const cardCenterY = cardTop + cardH / 2;
+
+    // 4. Puzzle Content
+    if (puzzle.type === 'sequence') {
+      const items = puzzle.items;
+      const gap = isPortrait ? 18 : 26;
+      const boxW = Math.min(isPortrait ? 165 : 240, (cardW - 80 - gap * (items.length - 1)) / items.length);
+      const boxH = boxW * 1.1;
+      const totalW = items.length * boxW + (items.length - 1) * gap;
+      const startX = centerX - totalW / 2;
+
+      items.forEach((val, idx) => {
+        const bx = startX + idx * (boxW + gap);
+        const by = cardCenterY - boxH / 2;
+        const isMissing = val === '?';
+        const displayVal = isMissing && isRevealed ? puzzle.answer : String(val);
+
+        roundRect(ctx, bx, by, boxW, boxH, 26);
+        ctx.fillStyle = isMissing ? (isRevealed ? theme.answerBg : theme.accent) : (theme.isLight ? '#f8fafc' : 'rgba(255,255,255,0.07)');
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = isMissing ? '#ffffff' : theme.cardBorder;
+        ctx.stroke();
+
+        ctx.fillStyle = isMissing ? '#ffffff' : theme.textPrimary;
+        fitFontSize(ctx, displayVal, boxW * 0.82, Math.round(boxW * 0.42), '900', '"Inter", sans-serif');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(displayVal, bx + boxW / 2, by + boxH / 2 + 3);
+      });
+    } else if (puzzle.type === 'emoji_algebra') {
+      const allLines = [...puzzle.lines, puzzle.questionLine];
+      const rowSpacing = isPortrait ? 155 : 102;
+      const startY = cardCenterY - ((allLines.length - 1) * rowSpacing) / 2;
+
+      allLines.forEach((line, idx) => {
+        const isLast = idx === allLines.length - 1;
+        const textToDraw = isLast && isRevealed ? line.replace('?', puzzle.answer) : line;
+
+        if (isLast) {
+          const pillW = cardW - 120;
+          const pillH = isPortrait ? 120 : 88;
+          roundRect(ctx, centerX - pillW / 2, startY + idx * rowSpacing - pillH / 2, pillW, pillH, 24);
+          ctx.fillStyle = isRevealed ? theme.answerBg : theme.accent;
+          ctx.fill();
+        }
+
+        ctx.fillStyle = isLast ? '#ffffff' : theme.textPrimary;
+        fitFontSize(ctx, textToDraw, cardW - 160, isPortrait ? 58 : 44, '800');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(textToDraw, centerX, startY + idx * rowSpacing);
+      });
+    } else if (puzzle.type === 'triangle') {
+      if (isPortrait) {
+        const triSize = 225;
+        drawTriangleDiagram(ctx, centerX - 215, cardCenterY - 175, triSize, puzzle.triangles[0], false, false, theme);
+        drawTriangleDiagram(ctx, centerX + 215, cardCenterY - 175, triSize, puzzle.triangles[1], false, false, theme);
+        drawTriangleDiagram(ctx, centerX, cardCenterY + 195, triSize * 1.12, puzzle.triangles[2], true, isRevealed, theme);
+      } else {
+        const triSize = 230;
+        const spacing = 460;
+        drawTriangleDiagram(ctx, centerX - spacing, cardCenterY + 10, triSize, puzzle.triangles[0], false, false, theme);
+        drawTriangleDiagram(ctx, centerX, cardCenterY + 10, triSize, puzzle.triangles[1], false, false, theme);
+        drawTriangleDiagram(ctx, centerX + spacing, cardCenterY + 10, triSize, puzzle.triangles[2], true, isRevealed, theme);
+      }
+    } else if (puzzle.type === 'quick_math') {
+      const exprText = isRevealed ? puzzle.expression.replace('?', puzzle.answer) : puzzle.expression;
+      const pillW = cardW - (isPortrait ? 90 : 180);
+      const pillH = isPortrait ? 220 : 180;
+      roundRect(ctx, centerX - pillW / 2, cardCenterY - pillH / 2, pillW, pillH, 32);
+      ctx.fillStyle = isRevealed ? theme.answerBg : (theme.isLight ? '#f8fafc' : 'rgba(255,255,255,0.07)');
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = isRevealed ? '#ffffff' : theme.accentGlow;
+      ctx.stroke();
+
+      ctx.fillStyle = isRevealed ? '#ffffff' : theme.textPrimary;
+      fitFontSize(ctx, exprText, pillW - 60, isPortrait ? 76 : 68, '900', '"Inter", sans-serif');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(exprText, centerX, cardCenterY + 4);
+    } else if (puzzle.type === 'matrix') {
+      const cellSize = isPortrait ? 195 : 132;
+      const gap = isPortrait ? 22 : 16;
+      const gridW = cellSize * 3 + gap * 2;
+      const startX = centerX - gridW / 2;
+      const startY = cardCenterY - gridW / 2;
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const val = puzzle.grid[r][c];
+          const isMissing = val === '?';
+          const displayVal = isMissing && isRevealed ? puzzle.answer : String(val);
+          const cxBox = startX + c * (cellSize + gap);
+          const cyBox = startY + r * (cellSize + gap);
+
+          roundRect(ctx, cxBox, cyBox, cellSize, cellSize, 24);
+          ctx.fillStyle = isMissing ? (isRevealed ? theme.answerBg : theme.accent) : (theme.isLight ? '#f8fafc' : 'rgba(255,255,255,0.08)');
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = isMissing ? '#ffffff' : theme.cardBorder;
+          ctx.stroke();
+
+          ctx.fillStyle = isMissing ? '#ffffff' : theme.textPrimary;
+          fitFontSize(ctx, displayVal, cellSize * 0.82, Math.round(cellSize * 0.42), '900', '"Inter", sans-serif');
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(displayVal, cxBox + cellSize / 2, cyBox + cellSize / 2 + 3);
+        }
+      }
+    }
+
+    // 5. Answer Reveal Overlay
+    if (isRevealed) {
+      const revealElapsed = Math.max(0, state.puzzleElapsedSec - thinkDuration);
+      const popScale = Math.min(1, 0.72 + Math.sin(Math.min(1, revealElapsed * 4.5) * (Math.PI / 2)) * 0.28);
+
+      ctx.save();
+      ctx.fillStyle = theme.isLight ? 'rgba(241, 245, 249, 0.80)' : 'rgba(5, 8, 20, 0.80)';
+      roundRect(ctx, cardMarginX + 10, cardTop + 10, cardW - 20, cardH - 20, 36);
+      ctx.fill();
+
+      const popW = isPortrait ? cardW - 110 : Math.min(920, cardW - 180);
+      const popH = isPortrait ? 430 : 310;
+      const popX = centerX - popW / 2;
+      const popY = cardCenterY - popH / 2;
+
+      ctx.translate(centerX, cardCenterY);
+      ctx.scale(popScale, popScale);
+      ctx.translate(-centerX, -cardCenterY);
+
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
+      ctx.shadowBlur = 38;
+      roundRect(ctx, popX, popY, popW, popH, 34);
+      const ansGrad = ctx.createLinearGradient(popX, popY, popX + popW, popY + popH);
+      ansGrad.addColorStop(0, '#059669');
+      ansGrad.addColorStop(1, '#10b981');
+      ctx.fillStyle = ansGrad;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.stroke();
+
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = `800 ${isPortrait ? 34 : 26}px "Noto Sans Georgian", "Inter", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.lang === 'ka' ? 'სწორი პასუხი:' : 'CORRECT ANSWER:', centerX, popY + (isPortrait ? 65 : 48));
+
+      const ansStr = String(puzzle.answer);
+      ctx.fillStyle = '#ffffff';
+      fitFontSize(ctx, ansStr, popW - 80, isPortrait ? 150 : 120, '900', '"Inter", sans-serif');
+      ctx.fillText(ansStr, centerX, popY + (isPortrait ? 205 : 150));
+
+      if (puzzle.explanation) {
+        const pillW = popW - 70;
+        const pillH = isPortrait ? 68 : 52;
+        const pillY = popY + popH - pillH - (isPortrait ? 34 : 22);
+        roundRect(ctx, centerX - pillW / 2, pillY, pillW, pillH, 18);
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.55)';
+        ctx.fill();
+
+        ctx.fillStyle = '#ecfdf5';
+        const expText = `💡 ${puzzle.explanation}`;
+        fitFontSize(ctx, expText, pillW - 30, isPortrait ? 30 : 23, '700');
+        ctx.fillText(expText, centerX, pillY + pillH / 2 + 2);
+      }
+      ctx.restore();
+    }
+
+    // 6. Countdown Timer Bar
+    const footerTop = cardTop + cardH + (isPortrait ? 75 : 42);
+    ctx.fillStyle = isRevealed ? '#10b981' : theme.textPrimary;
+    ctx.font = `900 ${isPortrait ? 52 : 38}px "Noto Sans Georgian", "Inter", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      isRevealed ? dict.canvasAnswer : `${dict.canvasThink} (${remainingThink}წმ)`,
+      centerX,
+      footerTop
+    );
+
+    const barW = isPortrait ? 760 : 880;
+    const barH = isPortrait ? 34 : 24;
+    const barX = centerX - barW / 2;
+    const barY = footerTop + (isPortrait ? 55 : 38);
+
+    roundRect(ctx, barX, barY, barW, barH, 999);
+    ctx.fillStyle = theme.isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.12)';
+    ctx.fill();
+
+    const progressRatio = isRevealed ? 1 : Math.max(0, Math.min(1, 1 - state.puzzleElapsedSec / thinkDuration));
+    if (progressRatio > 0) {
+      roundRect(ctx, barX, barY, Math.max(barH, barW * progressRatio), barH, 999);
+      ctx.fillStyle = isRevealed ? '#10b981' : theme.accentGlow;
+      ctx.fill();
+    }
+
+    // 7. Confetti
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 680 * dt;
+      p.rot += p.vrot * dt;
+      p.alpha -= dt * 0.55;
+      if (p.alpha <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+      ctx.restore();
+    }
+
+    // 8. Watermark Footer
+    if (state.watermark && state.watermark.trim()) {
+      ctx.fillStyle = theme.isLight ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.45)';
+      ctx.font = `700 ${isPortrait ? 32 : 26}px "Inter", "Noto Sans Georgian", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(state.watermark.trim(), centerX, H - (isPortrait ? 55 : 32));
+    }
+
+    // 9. Pixel heartbeat so encoder registers every frame
+    if (state.isRecording) {
+      const pulse = (Math.floor(performance.now() / 16) % 2) + 1;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+      ctx.fillRect(W - 4, H - 4, pulse, pulse);
+    }
+
+    ctx.restore();
+  }
+
+  // --- 6. Studio Frame & Timing Loop ---
+  function loadNextPuzzle(resetIndex = false) {
+    state.puzzleIndex = resetIndex ? 1 : state.puzzleIndex + 1;
+    state.currentPuzzle = generatePuzzle(state.puzzleType, state.difficulty);
+    state.puzzleElapsedSec = 0;
+    state.confettiSpawned = false;
+    state.particles = [];
+  }
+
+  function updateRecordingProgressUI(recElapsedSec) {
+    const remainingSec = Math.max(0, Math.ceil(state.totalDurationSec - recElapsedSec));
+    const totalExpectedPuzzles = Math.max(1, Math.ceil(state.totalDurationSec / state.secondsPerPuzzle));
+    const pct = Math.min(100, (recElapsedSec / state.totalDurationSec) * 100);
+
+    document.getElementById('rec-progress-bar').style.width = `${pct.toFixed(1)}%`;
+    document.getElementById('rec-timer-text').textContent =
+      `${formatMMSS(Math.min(state.totalDurationSec, Math.floor(recElapsedSec)))} / ${formatMMSS(state.totalDurationSec)}`;
+    document.getElementById('rec-puzzle-status').textContent =
+      `პაზლი #${state.puzzleIndex} / ${totalExpectedPuzzles}`;
+    document.getElementById('rec-remaining-status').textContent =
+      `დარჩა: ${formatMMSS(remainingSec)}`;
+    document.getElementById('rec-size-status').textContent =
+      `${(state.recordedBytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function studioLoop(now) {
+    const rawDt = (now - state.lastFrameTime) / 1000;
+    state.lastFrameTime = now;
+    const dt = Math.min(0.1, Math.max(0.001, rawDt));
+
+    state.puzzleElapsedSec += dt;
+    if (state.puzzleElapsedSec >= state.secondsPerPuzzle) {
+      loadNextPuzzle(false);
+    }
+
+    renderCanvas(dt);
+
+    if (state.isRecording) {
+      const recElapsedSec = (now - state.recordStartTime) / 1000;
+      updateRecordingProgressUI(recElapsedSec);
+
+      if (state.mp4Session) {
+        state.mp4Session.captureFrame(now);
+      }
+
+      if (recElapsedSec >= state.totalDurationSec) {
+        stopVideoRecording();
+      }
+    }
+
+    requestAnimationFrame(studioLoop);
+  }
+
+  // --- 7. Windows Media Player & YouTube Compatible MP4 Engine ---
+  function getBestMediaRecorderConfig() {
+    const candidates = [
+      { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4', type: 'video/mp4' },
+      { mime: 'video/mp4', ext: 'mp4', type: 'video/mp4' },
+      { mime: 'video/webm;codecs=vp9', ext: 'webm', type: 'video/webm' },
+      { mime: 'video/webm;codecs=vp8', ext: 'webm', type: 'video/webm' },
+      { mime: 'video/webm', ext: 'webm', type: 'video/webm' }
+    ];
+    if (typeof MediaRecorder !== 'undefined') {
+      for (const item of candidates) {
+        if (MediaRecorder.isTypeSupported(item.mime)) {
+          return item;
+        }
+      }
+    }
+    return { mime: '', ext: 'webm', type: 'video/webm' };
+  }
+
+  async function startWebCodecsMp4Recording(preset) {
+    const width = state.ratio === '9:16' ? preset.shortEdge : preset.longEdge;
+    const height = state.ratio === '9:16' ? preset.longEdge : preset.shortEdge;
+    const fps = preset.fps;
+
+    const evenW = width % 2 === 0 ? width : width - 1;
+    const evenH = height % 2 === 0 ? height : height - 1;
+
+    canvas.width = evenW;
+    canvas.height = evenH;
+    renderCanvas(0.016);
+
+    const target = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({
+      target,
+      video: {
+        codec: 'avc',
+        width: evenW,
+        height: evenH
+      },
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset'
+    });
+
+    let encodedFrames = 0;
+    let lastTimestampUs = -1;
+    let encoderError = null;
+    const minFrameIntervalUs = Math.floor(1_000_000 / fps) * 0.85;
+
+    const videoEncoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        muxer.addVideoChunk(chunk, meta);
+        state.recordedBytes += chunk.byteLength;
+      },
+      error: (err) => {
+        encoderError = err;
+        console.error('VideoEncoder error:', err);
+      }
+    });
+
+    const codecCandidates = [
+      'avc1.420028',
+      'avc1.42001f',
+      'avc1.4d0028',
+      'avc1.640028'
+    ];
+    let configured = false;
+
+    for (const codec of codecCandidates) {
+      try {
+        const config = {
+          codec,
+          width: evenW,
+          height: evenH,
+          bitrate: preset.bitrate,
+          framerate: fps,
+          avc: { format: 'avc' }
+        };
+        const support = await VideoEncoder.isConfigSupported(config);
+        if (support.supported) {
+          videoEncoder.configure(config);
+          configured = true;
+          break;
+        }
+      } catch (_) {}
+    }
+
+    if (!configured) {
+      throw new Error('H.264 hardware encoder unavailable');
+    }
+
+    const startTime = performance.now();
+    state.recordStartTime = startTime;
+
+    state.mp4Session = {
+      captureFrame: (now) => {
+        if (!state.isRecording || encoderError || videoEncoder.state !== 'configured') return;
+        if (videoEncoder.encodeQueueSize > 15) return;
+
+        const timestampUs = Math.max(0, Math.round((now - startTime) * 1000));
+        if (lastTimestampUs >= 0 && (timestampUs - lastTimestampUs) < minFrameIntervalUs) {
+          return;
+        }
+
+        try {
+          const frame = new VideoFrame(canvas, {
+            timestamp: timestampUs,
+            duration: Math.round(1_000_000 / fps)
+          });
+          const keyFrame = encodedFrames % fps === 0;
+          videoEncoder.encode(frame, { keyFrame });
+          frame.close();
+          lastTimestampUs = timestampUs;
+          encodedFrames++;
+        } catch (e) {
+          console.warn('Frame capture skipped:', e);
+        }
+      },
+      finish: async () => {
+        if (videoEncoder.state === 'configured') {
+          await videoEncoder.flush();
+          videoEncoder.close();
+        }
+        muxer.finalize();
+        if (!target.buffer || target.buffer.byteLength < 1024) {
+          throw new Error('ჩაწერილი ფაილი ცარიელია');
+        }
+        return new Blob([target.buffer], { type: 'video/mp4' });
+      }
+    };
+
+    state.mp4Session.captureFrame(startTime);
+  }
+
+  async function startVideoRecording() {
+    if (state.isRecording) return;
+
+    const preset = QUALITY_PRESETS[state.qualityKey] || QUALITY_PRESETS['1080p30'];
+    loadNextPuzzle(true);
+    state.lastFrameTime = performance.now();
+    state.isRecording = true;
+    state.recordedBytes = 0;
+    state.mp4Session = null;
+    renderCanvas(0.016);
+
+    document.getElementById('btn-start-record').classList.add('opacity-50', 'pointer-events-none');
+    document.getElementById('recording-panel').classList.remove('hidden');
+    document.getElementById('rec-progress-bar').style.width = '0%';
+    document.getElementById('rec-remaining-status').textContent = `დარჩა: ${formatMMSS(state.totalDurationSec)}`;
+    document.getElementById('rec-size-status').textContent = '0.0 MB';
+
+    if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && typeof Mp4Muxer !== 'undefined') {
+      try {
+        await startWebCodecsMp4Recording(preset);
+        return;
+      } catch (mp4Err) {
+        console.warn('Switching to MediaRecorder fallback:', mp4Err);
+        state.mp4Session = null;
+      }
+    }
+
+    if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') {
+      state.isRecording = false;
+      document.getElementById('btn-start-record').classList.remove('opacity-50', 'pointer-events-none');
+      document.getElementById('recording-panel').classList.add('hidden');
+      showToast('თქვენი ბრაუზერი არ უჭერს მხარს ვიდეო ჩაწერას. გამოიყენეთ Chrome ან Edge.', 'error');
+      return;
+    }
+
+    const recConfig = getBestMediaRecorderConfig();
+    const canvasStream = canvas.captureStream(preset.fps);
+    state.recordedChunks = [];
+
+    try {
+      const options = recConfig.mime
+        ? { mimeType: recConfig.mime, videoBitsPerSecond: preset.bitrate }
+        : { videoBitsPerSecond: preset.bitrate };
+      state.mediaRecorder = new MediaRecorder(canvasStream, options);
+    } catch (err) {
+      state.mediaRecorder = new MediaRecorder(canvasStream);
+    }
+
+    state.mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) {
+        state.recordedChunks.push(e.data);
+        state.recordedBytes += e.data.size;
+      }
+    };
+
+    state.mediaRecorder.onstop = () => {
+      if (!state.recordedChunks.length) {
+        showToast('ვიდეო მონაცემები ვერ შეგროვდა. სცადეთ ხელახლა.', 'error');
+        return;
+      }
+      const rawDurationMs = Math.max(1000, performance.now() - state.recordStartTime);
+      const blob = new Blob(state.recordedChunks, { type: recConfig.type });
+      finalizeAndDownloadVideo(blob, rawDurationMs, preset, recConfig.ext);
+    };
+
+    state.recordStartTime = performance.now();
+    state.mediaRecorder.start(250);
+  }
+
+  function finalizeAndDownloadVideo(blob, rawDurationMs, preset, ext = 'mp4') {
+    const url = URL.createObjectURL(blob);
+    const actualSec = Math.max(1, Math.round(rawDurationMs / 1000));
+    const ratioTag = state.ratio.replace(':', 'x');
+    const ytTag = (state.ratio === '16:9' && actualSec > 60) ? 'YT-LONG' : 'SHORT';
+    const filename = `GUjiPuzzle-${ytTag}-${ratioTag}-${preset.shortEdge}p-${actualSec}s-${Date.now().toString().slice(-4)}.${ext}`;
+
+    addExportedVideoCard(url, filename, blob.size, actualSec, state.ratio, ext, preset.label);
+
+    try {
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) document.body.removeChild(a);
+      }, 500);
+    } catch (dlErr) {
+      console.warn('Auto download blocked, use manual download button:', dlErr);
+    }
+
+    showToast(`✅ ვიდეო (${formatMMSS(actualSec)} • ${preset.label} • .${ext.toUpperCase()}) მზადაა!`, 'success');
+  }
+
+  async function stopVideoRecording() {
+    if (!state.isRecording) return;
+    state.isRecording = false;
+
+    document.getElementById('btn-start-record').classList.remove('opacity-50', 'pointer-events-none');
+    document.getElementById('recording-panel').classList.add('hidden');
+
+    const preset = QUALITY_PRESETS[state.qualityKey] || QUALITY_PRESETS['1080p30'];
+    const rawDurationMs = Math.max(1000, performance.now() - state.recordStartTime);
+
+    if (state.mp4Session) {
+      const session = state.mp4Session;
+      state.mp4Session = null;
+      showToast('⏳ მიმდინარეობს MP4 ფაილის შეკვრა...', 'info');
+      try {
+        const mp4Blob = await session.finish();
+        finalizeAndDownloadVideo(mp4Blob, rawDurationMs, preset, 'mp4');
+      } catch (err) {
+        showToast('MP4 შექმნის შეცდომა: ' + err.message, 'error');
+      }
+      return;
+    }
+
+    if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+      try {
+        state.mediaRecorder.stop();
+      } catch (err) {
+        console.error('Error stopping recorder:', err);
+      }
+    }
+  }
+
+  // --- 8. UI & Helpers ---
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function formatGeorgianDuration(sec) {
+    if (sec < 60) return `${sec} წამი (${formatMMSS(sec)})`;
+    const m = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return rem === 0 ? `${m} წუთი (${formatMMSS(sec)})` : `${m} წთ ${rem} წმ (${formatMMSS(sec)})`;
+  }
+
+  function showToast(msg, type = 'info') {
+    const box = document.getElementById('toast-box');
+    box.className = 'rounded-xl p-3 text-xs font-medium border';
+    if (type === 'error') {
+      box.classList.add('bg-rose-950/60', 'border-rose-500/40', 'text-rose-300');
+    } else {
+      box.classList.add('bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-300');
+    }
+    box.textContent = msg;
+  }
+
+  function addExportedVideoCard(url, filename, sizeBytes, durationSec, ratio, ext, qualityLabel) {
+    state.exportCounter += 1;
+    const list = document.getElementById('exports-list');
+    const emptyMsg = document.getElementById('empty-exports-msg');
+    if (emptyMsg) emptyMsg.remove();
+
+    document.getElementById('exports-count').textContent = `${state.exportCounter} ვიდეო`;
+    const sizeMB = (sizeBytes / (1024 * 1024)).toFixed(2);
+
+    const card = document.createElement('div');
+    card.className = 'exported-video-card p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/90 hover:border-indigo-500/50 transition space-y-3';
+    card.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-xs flex-shrink-0">
+              ${ratio}
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-xs sm:text-sm text-white truncate">${filename}</div>
+              <div class="text-[11px] text-slate-400">
+                დრო: <span class="text-slate-200 font-semibold">${formatMMSS(durationSec)}</span> • ხარისხი: <span class="text-indigo-300 font-semibold">${qualityLabel}</span> • ზომა: <span class="text-slate-200 font-semibold">${sizeMB} MB</span> • <span class="uppercase text-emerald-300">${ext}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-center">
+            <button type="button" class="toggle-preview-btn px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+              ▶ ნახვა
+            </button>
+            <a href="${url}" download="${filename}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow">
+              ⬇ ჩამოწერა
+            </a>
+          </div>
+        </div>
+        <div class="preview-video-box hidden pt-2 border-t border-slate-700/80">
+          <video src="${url}" controls playsinline class="w-full max-h-80 rounded-lg bg-black"></video>
+        </div>
+      `;
+
+    const toggleBtn = card.querySelector('.toggle-preview-btn');
+    const previewBox = card.querySelector('.preview-video-box');
+    const videoEl = card.querySelector('video');
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = previewBox.classList.toggle('hidden');
+      if (!isHidden) {
+        videoEl.play().catch(() => {});
+        toggleBtn.textContent = '⏸ დამალვა';
+      } else {
+        videoEl.pause();
+        toggleBtn.textContent = '▶ ნახვა';
+      }
+    });
+
+    list.prepend(card);
+  }
+
+  function applyTranslations() {
+    const dict = I18N[state.lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+  }
+
+  function updateDurationUI() {
+    const sec = state.totalDurationSec;
+    const perPuz = state.secondsPerPuzzle;
+    const count = Math.max(1, Math.ceil(sec / perPuz));
+    const preset = QUALITY_PRESETS[state.qualityKey] || QUALITY_PRESETS['1080p30'];
+    const estMB = ((preset.bitrate / 8) * sec / (1024 * 1024)).toFixed(1);
+
+    document.getElementById('duration-display').textContent = formatGeorgianDuration(sec);
+    document.getElementById('duration-slider').value = sec;
+    document.getElementById('record-btn-text').textContent =
+      `ვიდეოს გენერაცია და ჩამოწერა (${formatMMSS(sec)})`;
+
+    document.getElementById('puzzle-count-estimate').innerHTML =
+      `ვიდეოში ავტომატურად გენერირდება <strong class="text-indigo-300">${count}</strong> უნიკალური პაზლი (თითო ${perPuz} წამი).`;
+
+    document.getElementById('stat-est-size').textContent = `~${estMB} MB`;
+    const hasWebCodecs = (typeof VideoEncoder !== 'undefined' && typeof Mp4Muxer !== 'undefined');
+    document.getElementById('stat-bitrate').textContent =
+      `${(preset.bitrate / 1_000_000).toFixed(1)} Mbps • ${hasWebCodecs ? 'MP4 H.264' : 'WebM/MP4'}`;
+    document.getElementById('codec-info').textContent =
+      `${preset.fps} FPS • ${preset.label}`;
+
+    const ytBadge = document.getElementById('yt-format-badge');
+    if (ytBadge) {
+      if (state.ratio === '16:9' && sec > 60) {
+        ytBadge.textContent = '✅ YouTube Long Video (არ აღიქმება Short-ად)';
+        ytBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (state.ratio === '16:9') {
+        ytBadge.textContent = '⚠️ 16:9 (61წმ+ საჭიროა Long-ისთვის)';
+        ytBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      } else {
+        ytBadge.textContent = '📱 Shorts ფორმატი (9:16)';
+        ytBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+    }
+
+    const resBadge = document.getElementById('resolution-badge');
+    if (resBadge) {
+      const targetW = state.ratio === '9:16' ? preset.shortEdge : preset.longEdge;
+      const targetH = state.ratio === '9:16' ? preset.longEdge : preset.shortEdge;
+      resBadge.textContent = `${targetW} × ${targetH} px`;
+    }
+
+    document.querySelectorAll('.dur-preset').forEach(btn => {
+      const btnSec = Number(btn.dataset.sec);
+      btn.className = (btnSec === sec)
+        ? 'dur-preset py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition'
+        : 'dur-preset py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+    });
+  }
+
+  function downloadStandaloneHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    const cloneExports = clone.querySelector('#exports-list');
+    if (cloneExports) {
+      cloneExports.innerHTML = `<div id="empty-exports-msg" class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-800 text-slate-500 text-xs">აქ გამოჩნდება თქვენ მიერ დაგენერირებული ვიდეოები.</div>`;
+    }
+    const cloneCount = clone.querySelector('#exports-count');
+    if (cloneCount) cloneCount.textContent = '0 ვიდეო';
+    const cloneToast = clone.querySelector('#toast-box');
+    if (cloneToast) cloneToast.className = 'hidden rounded-xl p-3 text-xs font-medium border';
+
+    const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      if (a.parentNode) document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 500);
+    showToast('✅ სუფთა index.html ფაილი წარმატებით ჩამოიტვირთა!', 'success');
+  }
+
+  // --- 9. Event Listeners ---
+  document.querySelectorAll('.ratio-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ratio = btn.dataset.ratio;
+      if (state.ratio === '16:9' && state.totalDurationSec <= 60) {
+        state.totalDurationSec = 180;
+      }
+      document.querySelectorAll('.ratio-btn').forEach(b => {
+        const active = b.dataset.ratio === state.ratio;
+        b.className = active
+          ? 'ratio-btn group p-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition flex items-center gap-3'
+          : 'ratio-btn group p-3 rounded-xl border-2 border-slate-800 bg-slate-800/50 hover:border-slate-700 text-left transition flex items-center gap-3';
+      });
+      updateDurationUI();
+    });
+  });
+
+  document.querySelectorAll('.dur-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.totalDurationSec = Number(btn.dataset.sec);
+      updateDurationUI();
+    });
+  });
+
+  document.getElementById('duration-slider').addEventListener('input', (e) => {
+    state.totalDurationSec = Number(e.target.value);
+    updateDurationUI();
+  });
+
+  document.getElementById('puzzle-type').addEventListener('change', (e) => {
+    state.puzzleType = e.target.value;
+    buildUniquePuzzlePool(1250);
+    loadNextPuzzle(true);
+  });
+
+  document.getElementById('seconds-per-puzzle').addEventListener('change', (e) => {
+    state.secondsPerPuzzle = Number(e.target.value);
+    updateDurationUI();
+    loadNextPuzzle(true);
+  });
+
+  document.getElementById('difficulty').addEventListener('change', (e) => {
+    state.difficulty = e.target.value;
+    buildUniquePuzzlePool(1250);
+    loadNextPuzzle(true);
+  });
+
+  document.getElementById('theme-select').addEventListener('change', (e) => {
+    state.themeKey = e.target.value;
+  });
+
+  document.getElementById('watermark-input').addEventListener('input', (e) => {
+    state.watermark = e.target.value;
+  });
+
+  document.getElementById('quality-select').addEventListener('change', (e) => {
+    state.qualityKey = e.target.value;
+    updateDurationUI();
+  });
+
+  document.getElementById('btn-new-preview').addEventListener('click', () => {
+    loadNextPuzzle(false);
+  });
+
+  document.getElementById('btn-reveal-now').addEventListener('click', () => {
+    state.puzzleElapsedSec = state.secondsPerPuzzle * 0.74;
+  });
+
+  document.getElementById('btn-start-record').addEventListener('click', startVideoRecording);
+  document.getElementById('btn-stop-record').addEventListener('click', stopVideoRecording);
+  document.getElementById('btn-download-html').addEventListener('click', downloadStandaloneHtml);
+
+  document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+    state.lang = state.lang === 'ka' ? 'en' : 'ka';
+    applyTranslations();
+  });
+
+  // --- 10. Initialize App ---
+  window.addEventListener('load', () => {
+    buildUniquePuzzlePool(1250);
+    updateDurationUI();
+    loadNextPuzzle(true);
+    state.lastFrameTime = performance.now();
+    requestAnimationFrame(studioLoop);
+  });
+</script>
+</body>
+</html>
